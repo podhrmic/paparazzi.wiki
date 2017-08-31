@@ -48,3 +48,30 @@ The UAV receives the message, and knows that it has 34 ms to sends its own telem
 **Note:** The interval has to be larger, because if GCS sends 8 bytes of CHANNEL, and the UAV has to send a full-length message (256 bytes) then we need (including the two protection intervals of 6ms) 56ms periods.
 
 **Note 2:** If we assume encryption, then we have 16 byte overhead for CHANNEL message (24bytes), so 59.6ms periods will be needed in the worst case. 60ms = 16Hz which is still sufficient for radio control.
+
+## Encryption
+The encryption is optional and does not depend on the scheduling described above. The encryption scheme is based on [Galois Embedded Crypto](https://github.com/GaloisInc/gec) and involves 16 bytes of overhead after the initial key exchange. 
+
+The encrypted pprzlink looks like this:
+```
+PPRZ-message: ABCxxxxxxxFG
+    A PPRZ_STX (0x99) (1 byte)
+    B LENGTH (A->E) (1 byte)
+      C COUNTER (4 bytes)
+        // ciphertext-start
+        //  PPRZ_DATA
+        D 0 SENDER_ID ( 1byte)
+        D 1 MSG_ID (1 byte)
+        D 2 MSG_PAYLOAD 
+        D . DATA (messages.xml)
+        // ciptertext-end
+      E tag (12 bytes)
+    F PPRZ_CHECKSUM_A (sum[B->D]) (1 byte)
+    G PPRZ_CHECKSUM_B (sum[ck_a]) (1 byte)
+```
+
+And we indeed need to define new messages for the key exchange:
+
+```xml
+TBD
+```

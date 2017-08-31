@@ -39,9 +39,13 @@ We define a new datalink message ([github](https://github.com/paparazzi/pprzlink
     </message>
 ```
 
-The message has 8 bytes, and is send at 50ms intervals from GCS. If the GCS needs to send more data (such as [RC_5CH](https://github.com/paparazzi/pprzlink/blob/master/message_definitions/v1.0/messages.xml#L2284) message, 13 bytes) it subtracts the time left after UAV receives the message and before GCS sends another message at 50ms increment.
+The message has 7 bytes, and is send at 50ms intervals from GCS. If the GCS needs to send more data (such as [RC_5CH](https://github.com/paparazzi/pprzlink/blob/master/message_definitions/v1.0/messages.xml#L2284) message, 13 bytes) it subtracts the time left after UAV receives the message and before GCS sends another message at 50ms increment.
 
-**Example**: CHANNEL takes 1.36ms to send (8 bytes), RC_5CH takes 2.21ms (13 bytes), so there is 50-2.21-1.36 = 46.43 ms left in the window. We use 6 ms protection interval on each side, we have 34 (round down) ms for UAV data, so `CHANNEL.delay=34`
+**Example 1:** CHANNEL takes 1.19ms to send (7bytes), PING takes 1.02 ms to send (6 bytes), so there is 50-1.19-1.02 = 47.79[ms] left in the window. We use 6 ms protection interval on each side, so 47.79-12 = 35.79[ms] window Round down to 35 and send that number as `delay` value. 
+
+
+
+**Example**: CHANNEL takes 1.19ms to send (7 bytes), RC_5CH takes 2.21ms (13 bytes), so there is 50-2.21-1.36 = 46.43 ms left in the window. We use 6 ms protection interval on each side, we have 34 (round down) ms for UAV data, so `CHANNEL.delay=34`
 
 The UAV receives the message, and knows that it has 34 ms to sends its own telemetry messages. From the FIFO queue, it will select messages that will fit the window (the protection interval is already calculated), so in theory up to 200 bytes.
 
@@ -72,6 +76,22 @@ PPRZ-message: ABCxxxxxxxFG
 
 And we indeed need to define new messages for the key exchange:
 
+**Telemetry class:**
 ```xml
-TBD
+    <message name="KEY_EXCHANGE_UAV" id="254">
+      <description>Message for key exchange during crypto initialization</description>
+      <field name="type" type="uint8" values="P_AE|P_BE|SIG"/>
+      <field name="data" type="uint8[]"/>
+    </message>
+
+
+```
+
+**Datalink class:**
+```xml
+    <message name="KEY_EXCHANGE_GCS" id="159">
+      <description>Message for key exchange during crypto initialization</description>
+      <field name="type" type="uint8" values="P_AE|P_BE|SIG"/>
+      <field name="data" type="uint8[]"/>
+    </message>
 ```

@@ -39,3 +39,12 @@ We define a new datalink message ([github](https://github.com/paparazzi/pprzlink
     </message>
 ```
 
+The message has 8 bytes, and is send at 50ms intervals from GCS. If the GCS needs to send more data (such as [RC_5CH](https://github.com/paparazzi/pprzlink/blob/master/message_definitions/v1.0/messages.xml#L2284) message, 13 bytes) it subtracts the time left after UAV receives the message and before GCS sends another message at 50ms increment.
+
+**Example**: CHANNEL takes 1.36ms to send (8 bytes), RC_5CH takes 2.21ms (13 bytes), so there is 50-2.21-1.36 = 46.43 ms left in the window. We use 6 ms protection interval on each side, we have 34 (round down) ms for UAV data, so `CHANNEL.delay=34`
+
+The UAV receives the message, and knows that it has 34 ms to sends its own telemetry messages. From the FIFO queue, it will select messages that will fit the window (the protection interval is already calculated), so in theory up to 200 bytes.
+
+**Note:** The interval has to be larger, because if GCS sends 8 bytes of CHANNEL, and the UAV has to send a full-length message (256 bytes) then we need (including the two protection intervals of 6ms) 56ms periods.
+
+**Note 2:** If we assume encryption, then we have 16 byte overhead for CHANNEL message (24bytes), so 59.6ms periods will be needed in the worst case. 60ms = 16Hz which is still sufficient for radio control.
